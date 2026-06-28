@@ -1,0 +1,1 @@
+# auto_sticker_routine
