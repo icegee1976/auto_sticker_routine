@@ -1,6 +1,11 @@
 .venv-sticker-convert/
 stickers_output/
 downloads/
+runs/
+.env
+.line-creator-profile/
+automation/config.json
+automation/upload-selectors.json
 *.zip
 *.log
 __pycache__/

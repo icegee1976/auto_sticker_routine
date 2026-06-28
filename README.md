@@ -15,6 +15,83 @@
 
 然後開啟終端機顯示的 localhost 網址。也可以直接開 `index.html`，但 localhost 對剪貼簿與下載流程較穩。
 
+## 每日自動化產線
+
+自動化腳本會每天產生 3 套 LINE 靜態貼圖，每套預設 24 張，並輸出：
+
+- `line-upload/`：`main.png`、`tab.png`、`01.png` 到 `24.png`
+- `line-sticker-upload.zip`：給 LINE Creators Market 上傳的 ZIP
+- `line-sticker-project.zip`：完整專案包，含來源圖、prompt、metadata、QA 報告
+- `contact-sheet.png`：人工審核用總覽圖
+- `manifest.json`、`qa-report.json`、`metadata.json`
+
+第一次設定：
+
+```powershell
+Copy-Item .\.env.example .\.env
+Copy-Item .\automation\config.example.json .\automation\config.json
+python -m pip install -r requirements.txt
+```
+
+在 `.env` 填入 `OPENAI_API_KEY`，再依需求調整 `automation/config.json` 的主題、文案、作者與 copyright。
+
+先跑不耗 API 的本機 mock：
+
+```powershell
+.\tools\run-daily-automation.ps1 -Mock -Sets 1 -Count 8
+```
+
+正式每日產生 3 套：
+
+```powershell
+.\tools\run-daily-automation.ps1 -Sets 3 -Count 24
+```
+
+安裝 Windows 每日排程：
+
+```powershell
+.\tools\install-daily-automation.ps1 -Time "08:30" -Sets 3 -Count 24
+```
+
+### 主題記憶與避免重複
+
+正式產生成功後，系統會把每套貼圖的主題寫入 `runs/theme-memory.json`。下一次執行時會先讀這個檔案，避開已用過的 `topic_key`，避免重複主題。每個產出的 `manifest.json` 也會保存當次主題、metadata、QA 狀態與 ZIP 路徑。
+
+查看已用主題：
+
+```powershell
+Get-Content .\runs\theme-memory.json
+```
+
+本機 mock 預設不會寫入正式主題記憶。若要測試記憶機制，可用獨立輸出資料夾：
+
+```powershell
+python -m automation.daily_pipeline --mock --record-mock-memory --sets 3 --count 8 --output-dir .\runs\memory-test --date 2026-06-28
+python -m automation.daily_pipeline --mock --record-mock-memory --sets 3 --count 8 --output-dir .\runs\memory-test --date 2026-06-29
+```
+
+第二次會避開第一次記錄過的主題。若題庫用完，腳本會停止並提示你在 `automation/config.json` 的 `topic_ideas` 新增題材。只有測試或刻意重跑時才使用：
+
+```powershell
+.\tools\run-daily-automation.ps1 -Mock -Sets 1 -Count 8 -IgnoreThemeMemory
+```
+
+### LINE Creators Market 上傳
+
+LINE Creators Market 目前以登入後網頁表單與審核流程為主；專案內提供的是 Playwright 輔助上傳器，不會儲存帳密。第一次使用先安裝瀏覽器 runtime：
+
+```powershell
+python -m playwright install chromium
+```
+
+開啟上傳輔助器：
+
+```powershell
+python .\automation\line_creator_uploader.py --manifest .\runs\YYYY-MM-DD\set-01-daily-chat\manifest.json
+```
+
+腳本會用 `.line-creator-profile/` 保留登入狀態，開啟 LINE Creators Market，等待你登入或進入新增貼圖頁，然後依 `automation/upload-selectors.json` 或內建 fallback 嘗試填入 ZIP、Title、Description、Copyright。預設停在送審前；若你已確認選擇器正確並願意自動送審，才加上 `--submit`。
+
 ## 主要功能
 
 - 上傳單張 AI 大圖，依背景色自動辨識貼圖物件並切片。

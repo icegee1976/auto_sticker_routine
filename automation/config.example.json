@@ -1,0 +1,284 @@
+{
+  "sets_per_day": 3,
+  "stickers_per_set": 24,
+  "output_dir": "runs",
+  "image_model": "gpt-image-1",
+  "image_size": "1024x1024",
+  "image_quality": "high",
+  "request_sleep_seconds": 1.0,
+  "retry_limit": 2,
+  "review_required": true,
+  "auto_upload_after_generate": false,
+  "theme_memory": {
+    "enabled": true,
+    "path": "theme-memory.json",
+    "record_mock_runs": false
+  },
+  "creator": {
+    "name": "LINE Sticker Forge",
+    "copyright": "(C) LINE Sticker Forge",
+    "author": "LINE Sticker Forge"
+  },
+  "line": {
+    "sticker_width": 370,
+    "sticker_height": 320,
+    "main_width": 240,
+    "main_height": 240,
+    "tab_width": 96,
+    "tab_height": 74,
+    "max_png_bytes": 1048576
+  },
+  "style": {
+    "character_direction": "original mascot character, cute but not childish, no copyrighted character resemblance",
+    "visual_style": "premium LINE sticker illustration, clean bold silhouette, readable expression, polished vector-like edges, soft cel shading",
+    "background": "transparent background only, no frame, no watermark, no logo",
+    "text_direction": "Traditional Chinese text must be large, short, legible, and integrated as sticker lettering"
+  },
+  "default_messages": ["早安", "收到", "OK", "謝謝", "加油", "晚安", "等等", "笑死", "抱歉", "出發", "完成", "好耶", "辛苦", "在嗎", "太棒", "不要", "可以", "先忙", "快來", "掰掰", "讚啦", "已讀", "救命", "衝"],
+  "theme_rotation": [
+    {
+      "slug": "daily-chat",
+      "title": "Daily Chat",
+      "subject": "friendly round mascot for everyday chat",
+      "description": "Friendly stickers for greetings, thanks, apologies, encouragement, and quick replies.",
+      "keywords": ["daily", "chat", "greeting", "thanks", "reaction"],
+      "messages": ["早安", "收到", "OK", "謝謝", "加油", "晚安", "等等", "笑死", "抱歉", "出發", "完成", "好耶", "辛苦", "在嗎", "太棒", "不要", "可以", "先忙", "快來", "掰掰", "讚啦", "已讀", "救命", "衝"]
+    },
+    {
+      "slug": "office-replies",
+      "title": "Office Replies",
+      "subject": "busy office mascot with expressive workday emotions",
+      "description": "Workday stickers for meetings, status updates, deadlines, and teammate encouragement.",
+      "keywords": ["work", "office", "reply", "team", "encouragement"],
+      "messages": ["收到", "馬上改", "開會中", "準時下班", "加班", "心累", "求救", "已寄出", "再確認", "沒問題", "辛苦了", "先忙", "已完成", "待確認", "晚點回", "可以", "不行", "推一下", "看到了", "交給我", "進度呢", "快好了", "拜託", "下班"]
+    },
+    {
+      "slug": "creator-life",
+      "title": "Creator Life",
+      "subject": "creative maker mascot with streaming, editing, posting, and idea moments",
+      "description": "Creator stickers for posting, streaming, editing, planning, and community replies.",
+      "keywords": ["creator", "stream", "editing", "posting", "community"],
+      "messages": ["開播", "剪片中", "已上架", "訂閱一下", "靈感來了", "爆肝", "修圖", "先存檔", "發文", "成交", "私訊我", "感謝支持", "待會見", "更新中", "草稿", "成品", "重來", "好讚", "卡住", "衝流量", "回留言", "先休息", "截稿", "完稿"]
+    },
+    {
+      "slug": "soft-reactions",
+      "title": "Soft Reactions",
+      "subject": "warm cozy mascot with gentle expressive reactions",
+      "description": "Soft reaction stickers for calm, supportive, and playful daily conversations.",
+      "keywords": ["reaction", "cozy", "support", "cute", "daily"],
+      "messages": ["抱抱", "沒事", "辛苦了", "我懂", "慢慢來", "太好了", "想你", "晚安", "早安", "謝謝你", "加油", "不怕", "可以的", "好溫暖", "安心", "陪你", "笑一下", "放輕鬆", "喝水", "休息", "喜歡", "超棒", "乖乖", "明天見"]
+    }
+  ],
+  "topic_ideas": [
+    {
+      "slug": "rainy-commute",
+      "title": "Rainy Commute",
+      "subject": "original commuter mascot with umbrella, puddles, buses, and rainy city moods",
+      "description": "Rainy day stickers for commuting, delays, cozy breaks, and weather reactions.",
+      "keywords": ["rain", "commute", "weather", "daily", "reaction"]
+    },
+    {
+      "slug": "coffee-break",
+      "title": "Coffee Break",
+      "subject": "original cafe mascot with coffee cups, pastries, sleepy mornings, and work breaks",
+      "description": "Coffee break stickers for sleepy mornings, focus time, treats, and quick chats.",
+      "keywords": ["coffee", "break", "morning", "work", "daily"]
+    },
+    {
+      "slug": "night-owl",
+      "title": "Night Owl Chat",
+      "subject": "original late-night mascot with moonlight, desk lamp, snacks, and sleepy expressions",
+      "description": "Late-night stickers for studying, working, winding down, and sleepy replies.",
+      "keywords": ["night", "sleepy", "study", "work", "daily"]
+    },
+    {
+      "slug": "fitness-mini",
+      "title": "Fitness Mini",
+      "subject": "original sporty mascot stretching, lifting tiny weights, drinking water, and celebrating progress",
+      "description": "Fitness stickers for workouts, motivation, rest days, and healthy routines.",
+      "keywords": ["fitness", "workout", "health", "motivation", "daily"]
+    },
+    {
+      "slug": "foodie-reactions",
+      "title": "Foodie Reactions",
+      "subject": "original foodie mascot tasting snacks, noodles, desserts, and dramatic delicious reactions",
+      "description": "Food stickers for cravings, meal plans, snacks, and happy reactions.",
+      "keywords": ["food", "snack", "meal", "reaction", "daily"]
+    },
+    {
+      "slug": "study-mode",
+      "title": "Study Mode",
+      "subject": "original student mascot with notebooks, flashcards, laptop, and exam emotions",
+      "description": "Study stickers for focus, deadlines, exams, questions, and encouragement.",
+      "keywords": ["study", "exam", "focus", "school", "encouragement"]
+    },
+    {
+      "slug": "shopping-day",
+      "title": "Shopping Day",
+      "subject": "original shopping mascot with bags, carts, receipts, discounts, and surprised expressions",
+      "description": "Shopping stickers for deals, wish lists, purchases, and spending reactions.",
+      "keywords": ["shopping", "sale", "daily", "reaction", "cute"]
+    },
+    {
+      "slug": "housework-helper",
+      "title": "Housework Helper",
+      "subject": "original home helper mascot cleaning, folding laundry, cooking, and feeling accomplished",
+      "description": "Home routine stickers for chores, cleaning, cooking, and daily reminders.",
+      "keywords": ["home", "chores", "cleaning", "cooking", "daily"]
+    },
+    {
+      "slug": "travel-ready",
+      "title": "Travel Ready",
+      "subject": "original traveler mascot with suitcase, tickets, maps, airport, and vacation energy",
+      "description": "Travel stickers for planning, departures, delays, arrivals, and trip excitement.",
+      "keywords": ["travel", "trip", "airport", "vacation", "daily"]
+    },
+    {
+      "slug": "gaming-party",
+      "title": "Gaming Party",
+      "subject": "original gamer mascot with controller, headset, victory pose, and playful team reactions",
+      "description": "Gaming stickers for wins, losses, invites, teamwork, and late-night sessions.",
+      "keywords": ["gaming", "team", "victory", "reaction", "chat"]
+    },
+    {
+      "slug": "plant-parent",
+      "title": "Plant Parent",
+      "subject": "original plant-loving mascot watering houseplants, checking leaves, and celebrating new sprouts",
+      "description": "Plant care stickers for watering, growth, patience, and gentle daily chats.",
+      "keywords": ["plants", "home", "growth", "cozy", "daily"]
+    },
+    {
+      "slug": "budget-life",
+      "title": "Budget Life",
+      "subject": "original budget mascot with wallet, coins, bills, savings jar, and dramatic money moods",
+      "description": "Budget stickers for payday, saving, spending, bills, and practical reactions.",
+      "keywords": ["budget", "money", "saving", "daily", "reaction"]
+    },
+    {
+      "slug": "parent-chat",
+      "title": "Parent Chat",
+      "subject": "original family mascot with school bags, lunch boxes, reminders, and caring expressions",
+      "description": "Parent chat stickers for reminders, care, schedules, and family coordination.",
+      "keywords": ["family", "parent", "reminder", "schedule", "daily"]
+    },
+    {
+      "slug": "pet-sitter",
+      "title": "Pet Sitter",
+      "subject": "original pet-care mascot feeding pets, walking, brushing, and reacting to cute chaos",
+      "description": "Pet care stickers for feeding, walking, cuddles, and playful daily reactions.",
+      "keywords": ["pet", "care", "cute", "daily", "reaction"]
+    },
+    {
+      "slug": "remote-work",
+      "title": "Remote Work",
+      "subject": "original remote work mascot with laptop, video calls, headphones, and home office moods",
+      "description": "Remote work stickers for calls, focus, breaks, updates, and home office life.",
+      "keywords": ["remote", "work", "office", "meeting", "daily"]
+    },
+    {
+      "slug": "small-business",
+      "title": "Small Business",
+      "subject": "original shop owner mascot packing orders, replying to customers, and celebrating sales",
+      "description": "Small business stickers for orders, replies, shipping, sales, and customer chats.",
+      "keywords": ["business", "shop", "order", "customer", "work"]
+    },
+    {
+      "slug": "birthday-party",
+      "title": "Birthday Party",
+      "subject": "original celebration mascot with cake, candles, gifts, confetti, and warm greetings",
+      "description": "Birthday stickers for wishes, surprises, parties, thanks, and cheerful reactions.",
+      "keywords": ["birthday", "party", "gift", "celebration", "greeting"]
+    },
+    {
+      "slug": "seasonal-summer",
+      "title": "Summer Days",
+      "subject": "original summer mascot with sunhat, cold drinks, beach towel, and hot weather reactions",
+      "description": "Summer stickers for heat, drinks, trips, breaks, and bright daily chats.",
+      "keywords": ["summer", "hot", "vacation", "weather", "daily"]
+    },
+    {
+      "slug": "seasonal-winter",
+      "title": "Winter Warmth",
+      "subject": "original winter mascot with scarf, hot drink, blanket, and cozy cold-weather expressions",
+      "description": "Winter stickers for cold days, warm drinks, cozy rest, and caring messages.",
+      "keywords": ["winter", "cold", "cozy", "weather", "daily"]
+    },
+    {
+      "slug": "delivery-updates",
+      "title": "Delivery Updates",
+      "subject": "original courier mascot with parcels, scooter helmet, tracking slips, and delivery reactions",
+      "description": "Delivery stickers for shipping, arriving, waiting, receiving, and order updates.",
+      "keywords": ["delivery", "parcel", "shipping", "order", "daily"]
+    },
+    {
+      "slug": "self-care",
+      "title": "Self Care",
+      "subject": "original gentle self-care mascot with tea, journal, bath towel, and calm supportive moods",
+      "description": "Self-care stickers for rest, boundaries, encouragement, and gentle daily chats.",
+      "keywords": ["self care", "rest", "support", "cozy", "daily"]
+    },
+    {
+      "slug": "music-mood",
+      "title": "Music Mood",
+      "subject": "original music mascot with headphones, microphone, notes, dancing, and dramatic reactions",
+      "description": "Music stickers for listening, singing, dancing, sharing songs, and mood replies.",
+      "keywords": ["music", "song", "dance", "mood", "reaction"]
+    },
+    {
+      "slug": "book-lover",
+      "title": "Book Lover",
+      "subject": "original book-loving mascot reading, bookmarking, sipping tea, and reacting to plot twists",
+      "description": "Book stickers for reading time, recommendations, spoilers, and cozy reactions.",
+      "keywords": ["book", "reading", "cozy", "recommendation", "daily"]
+    },
+    {
+      "slug": "morning-routine",
+      "title": "Morning Routine",
+      "subject": "original morning mascot brushing teeth, making breakfast, rushing out, and waking up",
+      "description": "Morning stickers for waking up, breakfast, routines, rushing, and greetings.",
+      "keywords": ["morning", "routine", "breakfast", "daily", "greeting"]
+    },
+    {
+      "slug": "weekend-plans",
+      "title": "Weekend Plans",
+      "subject": "original weekend mascot planning outings, relaxing on sofa, brunching, and changing plans",
+      "description": "Weekend stickers for plans, rest, brunch, outings, and casual replies.",
+      "keywords": ["weekend", "plans", "rest", "daily", "chat"]
+    },
+    {
+      "slug": "tech-support",
+      "title": "Tech Support",
+      "subject": "original tech helper mascot with laptop errors, cables, cloud icons, and troubleshooting expressions",
+      "description": "Tech stickers for bugs, fixes, updates, deployments, and support conversations.",
+      "keywords": ["tech", "support", "bug", "fix", "work"]
+    },
+    {
+      "slug": "creative-block",
+      "title": "Creative Block",
+      "subject": "original artist mascot sketching, erasing, brainstorming, and celebrating ideas",
+      "description": "Creative stickers for ideas, drafts, revisions, blocks, and finished work.",
+      "keywords": ["creative", "art", "idea", "draft", "work"]
+    },
+    {
+      "slug": "meeting-reactions",
+      "title": "Meeting Reactions",
+      "subject": "original meeting mascot with calendar, slides, mic muted, and expressive office reactions",
+      "description": "Meeting stickers for calls, agendas, follow-ups, delays, and team replies.",
+      "keywords": ["meeting", "office", "call", "team", "work"]
+    },
+    {
+      "slug": "mood-weather",
+      "title": "Mood Weather",
+      "subject": "original weather mascot showing sunny, cloudy, windy, stormy, and rainbow feelings",
+      "description": "Weather mood stickers for feelings, updates, comfort, and daily reactions.",
+      "keywords": ["weather", "mood", "reaction", "daily", "cute"]
+    },
+    {
+      "slug": "tiny-celebrations",
+      "title": "Tiny Celebrations",
+      "subject": "original celebration mascot with small wins, stars, ribbons, high fives, and happy poses",
+      "description": "Celebration stickers for small wins, praise, thanks, milestones, and happy chats.",
+      "keywords": ["celebration", "win", "thanks", "encouragement", "daily"]
+    }
+  ]
+}
