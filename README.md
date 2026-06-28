@@ -1,5 +1,7 @@
 # LINE Sticker Forge
 
+`auto_sticker_routine` repository.
+
 一個本機端 LINE 貼圖產生器，整合三種工作流：
 
 - 智慧自動辨識：用去背底色當分界，自動找出 AI 大圖中的貼圖數量與位置，不再依賴固定格線。
