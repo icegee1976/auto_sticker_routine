@@ -663,7 +663,13 @@ def remember_manifest(memory_path: Path, manifest: dict[str, Any], run_date: dat
     save_theme_memory(memory_path, memory)
 
 
-def run_uploader(manifest: dict[str, Any], submit: bool) -> int:
+def run_uploader(
+    manifest: dict[str, Any],
+    submit: bool,
+    non_interactive: bool,
+    form_timeout_seconds: int,
+    keep_open_seconds: int,
+) -> int:
     manifest_path = Path(manifest["line_upload_dir"]).parent / "manifest.json"
     args = [
         sys.executable,
@@ -673,6 +679,12 @@ def run_uploader(manifest: dict[str, Any], submit: bool) -> int:
     ]
     if submit:
         args.append("--submit")
+    if non_interactive:
+        args.append("--non-interactive")
+    if form_timeout_seconds:
+        args.extend(["--form-timeout-seconds", str(form_timeout_seconds)])
+    if keep_open_seconds:
+        args.extend(["--keep-open-seconds", str(keep_open_seconds)])
     return subprocess.call(args, cwd=str(ROOT))
 
 
@@ -686,6 +698,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--mock", action="store_true", help="Generate local mock stickers without calling OpenAI.")
     parser.add_argument("--upload", action="store_true", help="Open the LINE Creators Market uploader after generation.")
     parser.add_argument("--submit", action="store_true", help="Allow uploader to click the final submit/review button if selectors are configured.")
+    parser.add_argument("--upload-non-interactive", action="store_true", help="Run the uploader without keyboard prompts for scheduled tasks.")
+    parser.add_argument("--upload-form-timeout-seconds", type=int, default=300, help="Seconds to wait for the LINE upload form in non-interactive mode.")
+    parser.add_argument("--upload-keep-open-seconds", type=int, default=0, help="Seconds to keep the browser open after each non-interactive upload attempt.")
     parser.add_argument("--ignore-theme-memory", action="store_true", help="Allow themes that already exist in the theme memory ledger.")
     parser.add_argument("--record-mock-memory", action="store_true", help="Write mock runs to the theme memory ledger. Useful for testing memory behavior.")
     return parser.parse_args()
@@ -748,7 +763,15 @@ def main() -> int:
             if manifest["qa"]["status"] == "fail":
                 print(f"[skip] Upload skipped for {manifest['metadata']['title']} because QA failed.")
                 continue
-            run_uploader(manifest, submit=args.submit)
+            result = run_uploader(
+                manifest,
+                submit=args.submit,
+                non_interactive=args.upload_non_interactive,
+                form_timeout_seconds=args.upload_form_timeout_seconds,
+                keep_open_seconds=args.upload_keep_open_seconds,
+            )
+            if result != 0:
+                print(f"[warn] Uploader exited with code {result} for {manifest['metadata']['title']}.")
 
     print(f"[done] Generated {len(manifests)} sticker set(s). Summary: {output_root / run_date.isoformat() / 'run-summary.json'}")
     return 0

@@ -5,6 +5,9 @@ param(
     [switch]$Mock,
     [switch]$Upload,
     [switch]$Submit,
+    [switch]$UploadNonInteractive,
+    [int]$UploadFormTimeoutSeconds = 300,
+    [int]$UploadKeepOpenSeconds = 0,
     [switch]$IgnoreThemeMemory,
     [switch]$RecordMockMemory
 )
@@ -30,23 +33,39 @@ if (Test-Path $EnvPath) {
     }
 }
 
-$python = Get-Command python -ErrorAction SilentlyContinue
-if (-not $python) {
-    $python = Get-Command py -ErrorAction SilentlyContinue
-}
-if (-not $python) {
-    throw "Python was not found. Install Python 3.11+ before running automation."
-}
-
 $LogDir = Join-Path $Root "runs\logs"
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $Stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $LogPath = Join-Path $LogDir "daily-$Stamp.log"
 
+function Stop-WithLog {
+    param([string]$Message)
+    $Message | Tee-Object -FilePath $LogPath -Append
+    throw $Message
+}
+
+$python = Get-Command python -ErrorAction SilentlyContinue
+if (-not $python) {
+    $python = Get-Command py -ErrorAction SilentlyContinue
+}
+if (-not $python) {
+    Stop-WithLog "Python was not found. Install Python 3.11+ before running automation."
+}
+
+if (-not $Mock) {
+    $openAiKey = [Environment]::GetEnvironmentVariable("OPENAI_API_KEY", "Process")
+    if (-not $openAiKey -or $openAiKey -match "replace_with|your_openai_api_key") {
+        Stop-WithLog "OPENAI_API_KEY is not configured. Add it to $EnvPath before running production automation."
+    }
+}
+
 $argsList = @("-m", "automation.daily_pipeline", "--config", $Config, "--sets", "$Sets", "--count", "$Count")
 if ($Mock) { $argsList += "--mock" }
 if ($Upload) { $argsList += "--upload" }
 if ($Submit) { $argsList += "--submit" }
+if ($UploadNonInteractive) { $argsList += "--upload-non-interactive" }
+if ($UploadFormTimeoutSeconds) { $argsList += @("--upload-form-timeout-seconds", "$UploadFormTimeoutSeconds") }
+if ($UploadKeepOpenSeconds) { $argsList += @("--upload-keep-open-seconds", "$UploadKeepOpenSeconds") }
 if ($IgnoreThemeMemory) { $argsList += "--ignore-theme-memory" }
 if ($RecordMockMemory) { $argsList += "--record-mock-memory" }
 
