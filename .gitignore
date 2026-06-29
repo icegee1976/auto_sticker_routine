@@ -2,6 +2,7 @@
 stickers_output/
 downloads/
 runs/
+outputs/
 .env
 .line-creator-profile/
 automation/config.json
