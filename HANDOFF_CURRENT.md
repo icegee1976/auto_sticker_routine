@@ -205,3 +205,67 @@ Check PR:
 ```powershell
 gh pr view 1 --repo icegee1976/auto_sticker_routine
 ```
+
+## Session Update 2026-06-28 (Claude, "make the daily routine trustworthy" pass)
+
+Worked in a second clone at `D:\@_Project\@_CLAUDECODE\auto_sticker_routine`
+(not Codex's `D:\@CDX_PRJCT\...`). Branch `codex/daily-sticker-automation`.
+
+### Changes (additive, mock-verified, zero API cost)
+
+`automation/daily_pipeline.py`:
+
+- `status.log` ledger written to the run output root. One glanceable line per
+  run: `▶` start, `✓` done (with set count, QA statuses, topic keys, dir),
+  `⏭` skip, `✗` fail. Lets an overnight run be checked at a glance.
+- Same-day idempotency guard: a real (non-mock) run is skipped if
+  `run-summary.json` for that date already exists and is non-mock. Stops a
+  scheduled-task catch-up from re-billing an already produced day. Override
+  with the new `--force` flag. Mock runs are never blocked.
+- Production preflight: before any real generation, checks `OPENAI_API_KEY`
+  is present and not a placeholder, and that `openai` imports. On failure it
+  writes a `✗` status line and exits `2` without calling the API.
+- Generation/upload wrapped in try/except so any crash writes a `✗ fail`
+  status line before re-raising.
+
+`requirements.txt`:
+
+- `openai>=2.0.0` relaxed to `openai>=1.74.0`. The installed SDK `1.102.0`
+  fully supports `images.generate(model="gpt-image-1", size="1024x1024",
+  quality="high")` (verified by inspecting the method signature). The old
+  pin would have forced an unnecessary upgrade to 2.x on a working machine.
+
+### Findings
+
+- `gpt-image-1` on SDK 1.102.0 also exposes `background="transparent"` +
+  `output_format="png"`. A future enhancement could request a transparent
+  PNG natively and skip the heuristic `strip_background()` step. Not done
+  this pass (out of scope for the trustworthiness work).
+- Cost reality for the default schedule: 3 sets x 24 = 72 images/day at
+  `quality="high"` 1024x1024 is roughly USD 12-18/day (~USD 400+/month).
+  Consider `quality="medium"` or a 1-set validation run before enabling the
+  full daily job.
+
+### Verified this pass (no API spend)
+
+```text
+python -m compileall automation                                  # OK
+python -m automation.daily_pipeline --mock --sets 1 --count 8     # start + done, QA pass
+OPENAI_API_KEY=<placeholder> ... (no --mock)                     # start + preflight fail, exit 2
+(seed a fake non-mock run-summary) then real run same date       # start + skip, exit 0
+```
+
+### Path reconciliation
+
+The pipeline and PowerShell scripts are path-agnostic (`ROOT` /
+`Split-Path`), so they run correctly from this clone with no edits. To
+schedule from here, run `tools\install-daily-automation.ps1` from this
+folder; remove the old `Auto Sticker Daily 5AM` task if it still points at
+`D:\@CDX_PRJCT\...`.
+
+### Still open (needs the operator)
+
+1. Put a real `OPENAI_API_KEY` in `.env` (this clone has a placeholder).
+2. Decide quality/volume given the cost above.
+3. Verify the LINE Creators Market uploader against the live logged-in form;
+   enable `--submit` only after one successful assisted upload.

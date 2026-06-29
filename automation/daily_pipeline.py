@@ -4,6 +4,7 @@ import argparse
 import base64
 import hashlib
 import json
+import os
 import random
 import re
 import subprocess
@@ -688,6 +689,61 @@ def run_uploader(
     return subprocess.call(args, cwd=str(ROOT))
 
 
+STATUS_SYMBOLS = {"start": "▶", "done": "✓", "skip": "⏭", "fail": "✗"}
+
+
+def write_status(output_root: Path, kind: str, message: str) -> None:
+    """Append one glanceable line to runs/status.log for unattended runs.
+
+    Mirrors a start/done/skip/fail ledger so an overnight scheduled run can be
+    checked at a glance the next morning. Logging must never raise and abort a
+    real generation run, so all filesystem errors are swallowed and printed.
+    """
+    symbol = STATUS_SYMBOLS.get(kind, "-")
+    stamp = datetime.now().isoformat(sep=" ", timespec="seconds")
+    line = f"[{stamp}] {symbol} {message}"
+    try:
+        output_root.mkdir(parents=True, exist_ok=True)
+        with (output_root / "status.log").open("a", encoding="utf-8") as handle:
+            handle.write(line + "\n")
+    except Exception as exc:  # never let logging break the run
+        print(f"[warn] Could not write status log: {exc}")
+    print(line)
+
+
+def production_preflight() -> list[str]:
+    """Return blocking problems for a real (non-mock) run. Empty list means OK.
+
+    Fails fast before any image is generated so a scheduled 5 AM slot is not
+    silently burned when the key or SDK is not ready.
+    """
+    problems: list[str] = []
+    key = (os.environ.get("OPENAI_API_KEY") or "").strip()
+    if not key or re.search(r"replace_with|your_openai_api_key", key, re.IGNORECASE):
+        problems.append("OPENAI_API_KEY is missing or still a placeholder in .env.")
+    try:
+        import openai  # noqa: F401
+    except Exception as exc:  # pragma: no cover - environment dependent
+        problems.append(f"openai package is not importable: {exc}")
+    return problems
+
+
+def already_completed_today(output_root: Path, run_date: date) -> bool:
+    """True if a real (non-mock) run already finished for run_date.
+
+    Guards against same-day duplicate runs, for example a Windows scheduled-task
+    catch-up firing in the morning after the slot was already produced.
+    """
+    summary_path = output_root / run_date.isoformat() / "run-summary.json"
+    if not summary_path.exists():
+        return False
+    try:
+        summary = read_json(summary_path)
+    except Exception:
+        return False
+    return bool(summary.get("sets")) and not summary.get("mock", False)
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate daily LINE sticker sets and package them for LINE Creators Market.")
     parser.add_argument("--config", type=Path, default=ROOT / "automation" / "config.json", help="Path to automation config JSON.")
@@ -703,6 +759,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--upload-keep-open-seconds", type=int, default=0, help="Seconds to keep the browser open after each non-interactive upload attempt.")
     parser.add_argument("--ignore-theme-memory", action="store_true", help="Allow themes that already exist in the theme memory ledger.")
     parser.add_argument("--record-mock-memory", action="store_true", help="Write mock runs to the theme memory ledger. Useful for testing memory behavior.")
+    parser.add_argument("--force", action="store_true", help="Run even if a real run already completed for this date. Overrides the same-day idempotency guard.")
     return parser.parse_args()
 
 
@@ -717,62 +774,99 @@ def main() -> int:
 
     output_root = (args.output_dir or ROOT / str(config.get("output_dir", "runs"))).resolve()
     output_root.mkdir(parents=True, exist_ok=True)
-    theme_memory_config = config.get("theme_memory", {})
-    memory_enabled = bool(theme_memory_config.get("enabled", True)) and not args.ignore_theme_memory
-    record_mock_memory = bool(theme_memory_config.get("record_mock_runs", False)) or bool(args.record_mock_memory)
-    memory_path = resolve_memory_path(config, output_root)
-    memory = load_theme_memory(memory_path) if memory_enabled else {"entries": []}
-    used_keys = used_topic_keys(memory, include_mock=record_mock_memory) if memory_enabled else set()
     mock = bool(args.mock)
-    client = None if mock else openai_client()
-    themes = pick_themes(config, sets_per_day, run_date, used_keys)
-    manifests = []
 
-    for set_index, theme in enumerate(themes, start=1):
-        manifest = generate_set(config, theme, run_date, set_index, sticker_count, output_root, mock, client)
-        manifests.append(manifest)
-        if memory_enabled and (not mock or record_mock_memory):
-            remember_manifest(memory_path, manifest, run_date, mock)
-        append_jsonl(output_root / "upload-queue.jsonl", {
+    write_status(
+        output_root,
+        "start",
+        f"date={run_date.isoformat()} sets={sets_per_day} count={sticker_count} mock={mock}",
+    )
+
+    # Same-day idempotency: a catch-up trigger must not re-bill an already
+    # produced day. Mock runs are for testing and always proceed.
+    if not mock and not args.force and already_completed_today(output_root, run_date):
+        write_status(
+            output_root,
+            "skip",
+            f"a real run already completed for {run_date.isoformat()} (use --force to override)",
+        )
+        return 0
+
+    # Production preflight: fail fast and loudly before generating anything.
+    if not mock:
+        problems = production_preflight()
+        if problems:
+            for problem in problems:
+                print(f"[error] {problem}")
+            write_status(output_root, "fail", "preflight blocked: " + "; ".join(problems))
+            return 2
+
+    manifests: list[dict[str, Any]] = []
+    try:
+        theme_memory_config = config.get("theme_memory", {})
+        memory_enabled = bool(theme_memory_config.get("enabled", True)) and not args.ignore_theme_memory
+        record_mock_memory = bool(theme_memory_config.get("record_mock_runs", False)) or bool(args.record_mock_memory)
+        memory_path = resolve_memory_path(config, output_root)
+        memory = load_theme_memory(memory_path) if memory_enabled else {"entries": []}
+        used_keys = used_topic_keys(memory, include_mock=record_mock_memory) if memory_enabled else set()
+        client = None if mock else openai_client()
+        themes = pick_themes(config, sets_per_day, run_date, used_keys)
+
+        for set_index, theme in enumerate(themes, start=1):
+            manifest = generate_set(config, theme, run_date, set_index, sticker_count, output_root, mock, client)
+            manifests.append(manifest)
+            if memory_enabled and (not mock or record_mock_memory):
+                remember_manifest(memory_path, manifest, run_date, mock)
+            append_jsonl(output_root / "upload-queue.jsonl", {
+                "created_at": datetime.now().isoformat(timespec="seconds"),
+                "status": "pending_review",
+                "manifest": str(Path(manifest["line_upload_dir"]).parent / "manifest.json"),
+                "line_upload_zip": manifest["line_upload_zip"],
+                "qa_status": manifest["qa"]["status"],
+                "title": manifest["metadata"]["title"],
+            })
+
+        summary = {
             "created_at": datetime.now().isoformat(timespec="seconds"),
-            "status": "pending_review",
-            "manifest": str(Path(manifest["line_upload_dir"]).parent / "manifest.json"),
-            "line_upload_zip": manifest["line_upload_zip"],
-            "qa_status": manifest["qa"]["status"],
-            "title": manifest["metadata"]["title"],
-        })
+            "run_date": run_date.isoformat(),
+            "sets": len(manifests),
+            "sticker_count": sticker_count,
+            "mock": mock,
+            "theme_memory": {
+                "enabled": memory_enabled,
+                "path": str(memory_path),
+                "recorded": bool(memory_enabled and (not mock or record_mock_memory)),
+            },
+            "manifests": [str(Path(item["line_upload_dir"]).parent / "manifest.json") for item in manifests],
+            "qa_statuses": [item["qa"]["status"] for item in manifests],
+        }
+        write_json(output_root / run_date.isoformat() / "run-summary.json", summary)
 
-    summary = {
-        "created_at": datetime.now().isoformat(timespec="seconds"),
-        "run_date": run_date.isoformat(),
-        "sets": len(manifests),
-        "sticker_count": sticker_count,
-        "mock": mock,
-        "theme_memory": {
-            "enabled": memory_enabled,
-            "path": str(memory_path),
-            "recorded": bool(memory_enabled and (not mock or record_mock_memory)),
-        },
-        "manifests": [str(Path(item["line_upload_dir"]).parent / "manifest.json") for item in manifests],
-        "qa_statuses": [item["qa"]["status"] for item in manifests],
-    }
-    write_json(output_root / run_date.isoformat() / "run-summary.json", summary)
+        if args.upload or config.get("auto_upload_after_generate"):
+            for manifest in manifests:
+                if manifest["qa"]["status"] == "fail":
+                    print(f"[skip] Upload skipped for {manifest['metadata']['title']} because QA failed.")
+                    continue
+                result = run_uploader(
+                    manifest,
+                    submit=args.submit,
+                    non_interactive=args.upload_non_interactive,
+                    form_timeout_seconds=args.upload_form_timeout_seconds,
+                    keep_open_seconds=args.upload_keep_open_seconds,
+                )
+                if result != 0:
+                    print(f"[warn] Uploader exited with code {result} for {manifest['metadata']['title']}.")
+    except Exception as exc:
+        write_status(output_root, "fail", f"{type(exc).__name__}: {exc}")
+        raise
 
-    if args.upload or config.get("auto_upload_after_generate"):
-        for manifest in manifests:
-            if manifest["qa"]["status"] == "fail":
-                print(f"[skip] Upload skipped for {manifest['metadata']['title']} because QA failed.")
-                continue
-            result = run_uploader(
-                manifest,
-                submit=args.submit,
-                non_interactive=args.upload_non_interactive,
-                form_timeout_seconds=args.upload_form_timeout_seconds,
-                keep_open_seconds=args.upload_keep_open_seconds,
-            )
-            if result != 0:
-                print(f"[warn] Uploader exited with code {result} for {manifest['metadata']['title']}.")
-
+    topics = ",".join(topic_key(item.get("theme", {})) for item in manifests) or "-"
+    qa_summary = ",".join(item["qa"]["status"] for item in manifests) or "-"
+    write_status(
+        output_root,
+        "done",
+        f"sets={len(manifests)} qa={qa_summary} topics={topics} dir={output_root / run_date.isoformat()}",
+    )
     print(f"[done] Generated {len(manifests)} sticker set(s). Summary: {output_root / run_date.isoformat() / 'run-summary.json'}")
     return 0
 
