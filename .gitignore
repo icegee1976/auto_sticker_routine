@@ -1,0 +1,14 @@
+.venv-sticker-convert/
+stickers_output/
+downloads/
+runs/
+outputs/
+.env
+.line-creator-profile/
+automation/config.json
+automation/upload-selectors.json
+*.zip
+*.log
+__pycache__/
+.DS_Store
+Thumbs.db

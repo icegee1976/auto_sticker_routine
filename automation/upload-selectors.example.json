@@ -1,0 +1,27 @@
+{
+  "new_item_url": "https://creator.line.me/my/",
+  "selectors": {
+    "zip_input": "input[type='file']",
+    "title": [
+      "label:Title",
+      "label:Sticker title",
+      "input[name*='title' i]",
+      "textarea[name*='title' i]"
+    ],
+    "description": [
+      "label:Description",
+      "textarea[name*='description' i]",
+      "textarea"
+    ],
+    "copyright": [
+      "label:Copyright",
+      "input[name*='copyright' i]"
+    ],
+    "submit": [
+      "text:Request review",
+      "text:Submit",
+      "button[type='submit']"
+    ]
+  }
+}
+
